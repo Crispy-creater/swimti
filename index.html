@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>SWIMTI 游泳人格测试</title>
+<style>
+:root {
+  --bg: #e8f4f8;
+  --surface: #ffffff;
+  --surface2: #d4eaf3;
+  --accent: #0096c7;
+  --accent2: #00b4d8;
+  --deep: #023e8a;
+  --mid: #0096c7;
+  --shallow: #80d4e8;
+  --text: #1a3a4a;
+  --text2: #5a7a8a;
+  --gold: #c8960c;
+  --radius: 14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: linear-gradient(180deg, #d4eaf3 0%, #e8f4f8 30%, #f7fbfc 100%);
+  color: var(--text);
+  font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+body::before {
+  content: '';
+  position: fixed; top:0;left:0;right:0;bottom:0;
+  background:
+    radial-gradient(ellipse at 20% 15%, rgba(0,150,199,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 75% 30%, rgba(0,180,216,0.04) 0%, transparent 40%),
+    /* water caustics pattern */
+    repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.5) 4px, rgba(255,255,255,0.5) 8px),
+    repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(255,255,255,0.3) 4px, rgba(255,255,255,0.3) 8px);
+  background-size: auto, auto, 120px 120px, 80px 80px;
+  pointer-events: none; z-index:0;
+  opacity: 0.4;
+}
+#app { max-width:600px; margin:0 auto; padding:20px; position:relative; z-index:1; }
+
+/* Screen switching */
+.screen { display:none; }
+.screen.active { display:block; animation: fadeIn 0.4s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+/* Intro */
+.intro-header { text-align:center; padding:40px 0 30px; }
+.intro-header .emoji { font-size:64px; animation: swim 3s ease-in-out infinite; }
+@keyframes swim {
+  0%,100% { transform: translateX(0) translateY(0); }
+  25% { transform: translateX(8px) translateY(-4px); }
+  50% { transform: translateX(0) translateY(2px); }
+  75% { transform: translateX(-8px) translateY(-4px); }
+}
+.intro-header h1 {
+  font-size: 28px; font-weight: 800; margin: 12px 0 6px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent), var(--deep));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.intro-header p { color: var(--text2); font-size: 14px; }
+.intro-desc {
+  background: var(--surface); border-radius: var(--radius); padding: 20px;
+  margin-bottom: 24px; font-size: 14px; color: var(--text2);
+  box-shadow: 0 2px 12px rgba(0,150,199,0.08);
+}
+.intro-desc strong { color: var(--accent); }
+.intro-tags { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 24px; justify-content:center; }
+.intro-tags span {
+  background: var(--surface2); color: var(--accent); padding: 4px 12px;
+  border-radius: 20px; font-size: 12px; font-weight: 600;
+}
+.btn {
+  display:block; width:100%; padding:16px; border:none; border-radius:var(--radius);
+  font-size:17px; font-weight:700; cursor:pointer; transition: all .2s;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--deep));
+  color: #fff; box-shadow: 0 4px 20px rgba(0,150,199,0.25);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(0,150,199,0.35); }
+.btn-primary:active { transform: translateY(0); }
+
+/* Test screen */
+.test-progress { margin-bottom: 20px; }
+.progress-text { display:flex; justify-content:space-between; font-size:12px; color:var(--text2); margin-bottom:8px; }
+.progress-bar {
+  height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden;
+}
+.progress-fill {
+  height:100%; background: linear-gradient(90deg, var(--shallow), var(--accent), var(--deep));
+  transition: width .3s ease; border-radius: 2px;
+}
+.question-card {
+  background: var(--surface); border-radius: var(--radius); padding: 24px;
+  margin-bottom: 16px; min-height: 320px;
+  box-shadow: 0 2px 12px rgba(0,150,199,0.06);
+}
+.question-dim {
+  display:inline-block; font-size:11px; color:var(--accent); margin-bottom:12px;
+  background: var(--surface2); padding:2px 10px; border-radius: 10px;
+}
+.question-text { font-size: 17px; font-weight: 600; margin-bottom: 20px; line-height: 1.7; color: var(--text); }
+.option {
+  display:block; width:100%; padding:14px 16px; margin-bottom:10px;
+  background: #f4fafc; border: 2px solid #e3eef3; border-radius: var(--radius);
+  color: var(--text); font-size: 15px; text-align: left; cursor: pointer;
+  transition: all .2s; line-height: 1.5;
+}
+.option:hover { border-color: var(--accent); background: #e8f6fa; }
+.option.selected { border-color: var(--accent); background: #d4eef6; color: var(--deep); font-weight: 600; }
+.btn-next {
+  display:block; width:100%; padding:14px; border: none; border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent), var(--deep));
+  color: #fff; font-size: 16px; font-weight: 600;
+  cursor: pointer; transition: all .2s; margin-top: 8px;
+}
+.btn-next:hover:not(:disabled) { filter: brightness(1.1); }
+.btn-next:disabled { background: #d4eaf3; color: var(--text2); cursor: not-allowed; }
+
+/* Result screen */
+.result-header { text-align:center; padding: 30px 0 20px; }
+.result-code {
+  font-size: 13px; color: var(--accent); letter-spacing: 3px;
+  background: var(--surface2); display:inline-block; padding:4px 14px; border-radius: 20px;
+}
+.result-emoji { font-size: 72px; margin: 16px 0 8px; }
+.result-name {
+  font-size: 32px; font-weight: 800; margin-bottom: 4px;
+  background: linear-gradient(135deg, var(--deep), var(--accent));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.result-tagline { color: var(--text2); font-size: 15px; margin-bottom: 16px; }
+.result-badge {
+  display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom: 20px;
+}
+.result-badge .stat {
+  background: var(--surface); border-radius: var(--radius); padding: 12px 18px;
+  text-align: center; min-width: 90px; box-shadow: 0 1px 8px rgba(0,150,199,0.06);
+}
+.stat-val { font-size: 22px; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+.result-desc {
+  background: var(--surface); border-radius: var(--radius); padding: 20px;
+  margin-bottom: 20px; font-size: 15px; line-height: 1.8;
+  box-shadow: 0 2px 12px rgba(0,150,199,0.06);
+}
+
+/* Dimension panel */
+.dim-panel {
+  background: var(--surface); border-radius: var(--radius); padding: 20px;
+  margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,150,199,0.06);
+}
+.dim-panel h3 { font-size: 16px; margin-bottom: 16px; color: var(--accent); }
+.dim-item { margin-bottom: 14px; }
+.dim-header { display:flex; justify-content:space-between; align-items:center; font-size:13px; margin-bottom:4px; }
+.dim-name { color: var(--text); }
+.dim-level { font-weight: 600; font-size: 12px; padding: 1px 8px; border-radius: 8px; }
+.dim-level.L { color: var(--shallow); background: #e8f6fa; }
+.dim-level.M { color: var(--mid); background: #d4eef6; }
+.dim-level.H { color: var(--deep); background: #dce8f4; }
+.dim-bar-bg { height:6px; background:var(--surface2); border-radius:3px; overflow:hidden; }
+.dim-bar-fill { height:100%; border-radius:3px; transition: width .6s ease; }
+.dim-bar-fill.L { background: linear-gradient(90deg, var(--shallow), #a3def0); }
+.dim-bar-fill.M { background: linear-gradient(90deg, var(--mid), var(--accent2)); }
+.dim-bar-fill.H { background: linear-gradient(90deg, var(--accent), var(--deep)); }
+.dim-explain { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+
+/* Radar */
+.radar-wrap {
+  display:flex; justify-content:center; margin-bottom: 20px;
+  background: var(--surface); border-radius: var(--radius); padding: 10px;
+  box-shadow: 0 2px 12px rgba(0,150,199,0.06);
+}
+canvas#radar { max-width:100%; }
+
+/* Training card */
+.training-panel {
+  background: var(--surface); border-radius: var(--radius); padding: 20px;
+  margin-bottom: 20px; box-shadow: 0 2px 12px rgba(0,150,199,0.06);
+}
+.training-panel h3 { font-size: 16px; margin-bottom: 12px; color: var(--gold); }
+.training-panel ul { padding-left: 18px; }
+.training-panel li { margin-bottom: 8px; font-size: 14px; color: var(--text2); }
+.training-panel li strong { color: var(--text); }
+.secondary-type {
+  background: var(--surface2); border-radius: var(--radius); padding: 14px 18px;
+  margin-bottom: 20px; font-size: 13px; color: var(--text2); text-align:center;
+}
+.secondary-type strong { color: var(--accent); }
+.btn-retry {
+  display:block; width:100%; padding:14px; border: 2px solid var(--accent);
+  background: transparent; color: var(--accent); border-radius: var(--radius);
+  font-size: 15px; font-weight: 600; cursor:pointer; margin-bottom: 24px; transition: all .2s;
+}
+.btn-retry:hover { background: #e8f6fa; }
+
+/* Tip */
+.tip { font-size:11px; color: var(--text2); text-align:center; margin-top:20px; }
+
+@media (max-width:400px) {
+  #app { padding: 14px; }
+  .question-card { padding: 18px; }
+  .result-name { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- INTRO SCREEN -->
+<div id="intro" class="screen active">
+  <div class="intro-header">
+    <div class="emoji">🏊</div>
+    <h1>SWIMTI 游泳人格测试</h1>
+    <p>Swimming Personality Inventory</p>
+  </div>
+  <div class="intro-desc">
+    <strong>30 道题 · 15 个维度 · 25 种人格</strong><br><br>
+    你是不是一条披着人皮的鱼？<br>
+    你在泳池里的真实身份是什么？<br>
+    你的泳镜起雾速度和你的人生一样快吗？<br><br>
+    本测试基于<strong>五维水感模型</strong>（水感·技术·耐力·社交·装备），
+    结合互联网泳池MEME大数据，为你精准定位泳池人格画像。<br><br>
+    <strong>⚠️ 结果仅供参考，切勿在泳道里对号入座。</strong>
+  </div>
+  <div class="intro-tags">
+    <span>🐬 水感</span><span>🔧 技术</span><span>💪 耐力</span><span>👥 社交</span><span>🎒 装备</span>
+  </div>
+  <button class="btn btn-primary" onclick="startTest()">开始测试</button>
+  <p class="tip">预计 5 分钟 · 全部内容由 AI 生成 · 请勿当真</p>
+</div>
+
+<!-- TEST SCREEN -->
+<div id="test" class="screen">
+  <div class="test-progress">
+    <div class="progress-text"><span id="qNum">1/30</span><span id="qModel"></span></div>
+    <div class="progress-bar"><div class="progress-fill" id="progressBar" style="width:0%"></div></div>
+  </div>
+  <div class="question-card">
+    <span class="question-dim" id="qDim">W1 亲水度</span>
+    <div class="question-text" id="qText"></div>
+    <div id="qOptions"></div>
+  </div>
+  <button class="btn-next" id="btnNext" disabled onclick="nextQuestion()">下一题</button>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="result" class="screen">
+  <div class="result-header">
+    <div class="result-code" id="rCode"></div>
+    <div class="result-emoji" id="rEmoji"></div>
+    <div class="result-name" id="rName"></div>
+    <div class="result-tagline" id="rTagline"></div>
+  </div>
+  <div class="result-badge">
+    <div class="stat"><div class="stat-val" id="rSim"></div><div class="stat-label">匹配度</div></div>
+    <div class="stat"><div class="stat-val" id="rExact"></div><div class="stat-label">维度命中</div></div>
+  </div>
+  <div class="result-desc" id="rDesc"></div>
+  <div class="secondary-type" id="rSecondary" style="display:none"></div>
+
+  <!-- Radar -->
+  <div class="radar-wrap"><canvas id="radar" width="340" height="340"></canvas></div>
+
+  <!-- Dimension breakdown -->
+  <div class="dim-panel" id="dimPanel"></div>
+
+  <!-- Training advice -->
+  <div class="training-panel" id="trainingPanel"></div>
+
+  <button class="btn-retry" onclick="resetTest()">🔄 再测一次</button>
+  <p class="tip">SWIMTI v0.1 · 泳池行为学研究所（虚拟）出品</p>
+</div>
+
+</div>
+
+<script>
+// ==================== DATA ====================
+
+const DIM_META = {
+  W1: { name:'W1 亲水度', model:'水感模型', L:'水是天敌，靠近池边心率就上120', M:'不排斥也不狂热，水温合适就进去', H:'看见水就想往里跳，可能上辈子是水生生物' },
+  W2: { name:'W2 水中自控', model:'水感模型', L:'陆地上更自在，水里的身体像租来的', M:'水里陆地差不多，没特别偏好', H:'水里才是主场，一下水就切换状态' },
+  W3: { name:'W3 水下镇定', model:'水感模型', L:'脸入水容易紧张，需要不断做心理建设', M:'可以接受但谈不上享受', H:'水下感到平静，被水包裹有安全感' },
+  T1: { name:'T1 技术执着', model:'技术模型', L:'能前进就行，管它什么姿势', M:'大概知道正确动作，做不做得到另说', H:'每一划都要符合流体力学，镜子前面练划臂是日常' },
+  T2: { name:'T2 理论vs直觉', model:'技术模型', L:'理论？下水用身体感受就行了', M:'会看视频学习，但落水后肌肉记忆清零', H:'B站游泳教学播放列表47个，引体向上也研究流线型' },
+  T3: { name:'T3 泳姿多样性', model:'技术模型', L:'一种就够了。学新的？没什么兴趣', M:'不排斥学新泳姿，但也不主动', H:'愿意投入时间学新泳姿，丑是暂时的' },
+  E1: { name:'E1 耐力vs爆发', model:'耐力模型', L:'第一圈像菲尔普斯，第二圈像溺水群众', M:'巡航速度稳定，不快不慢不求上进', H:'下水就是两千起，池不关门我不走' },
+  E2: { name:'E2 坚持度', model:'耐力模型', L:'状态不好就跳过，不跟自己较劲', M:'状态影响出勤率，心情好就多游', H:'按计划下水，状态不好也至少完成基本量' },
+  E3: { name:'E3 计划性', model:'耐力模型', L:'计划？下水游就完了', M:'脑子里有个模糊的今日目标，往往完成一半', H:'训练计划写到了下个月，包括热身、主项、放松、拉伸' },
+  S1: { name:'S1 泳道社交', model:'社交模型', L:'耳机一戴谁都不爱，别跟我说话', M:'有人搭话就聊两句，没人就自己游', H:'五百米能游一小时，四十五分钟在聊天' },
+  S2: { name:'S2 竞速本能', model:'社交模型', L:'旁边有人超我？哦，没注意', M:'被超过会偷偷加速，但装作不在意的样子', H:'泳道即赛道，每个转身都是一次决战' },
+  S3: { name:'S3 泳道边界感', model:'社交模型', L:'泳道里别人怎么游都行，碰到我也没事', M:'被打到会皱眉，但不会说', H:'你逆游了。你超我碰到我脚了。这里不是戏水区。' },
+  G1: { name:'G1 设备投入', model:'装备模型', L:'路边摊泳镜 + 三十块的泳裤，游得照样比你快', M:'有套像样的装备，够用不浪费', H:'Arena泳镜三副轮换，Speedo泳裤按泳姿分类' },
+  G2: { name:'G2 技术自觉', model:'装备模型', L:'游完就是游完了。不知道自己动作对不对', M:'偶尔能感觉到哪里不对劲，但不太确定', H:'对自己的动作缺陷有清晰的自我感知，不需要外部反馈' },
+  G3: { name:'G3 实用vs装逼', model:'装备模型', L:'装备？能遮住关键部位就行', M:'穿得像个游泳的，但也就"像个"', H:'全身装备比游泳水平高三个等级，器材区的展品' }
+};
+
+const QUESTIONS = [
+  // W1 亲水度
+  { id:'q1', dim:'W1', text:'来到泳池边，脚趾试了试水温——冷的。你接下来：',
+    opts:[
+      { label:'直接跳进去，五秒后身体就会适应', value:3 },
+      { label:'花五分钟逐级浸入：脚踝→膝盖→腰→胸→肩→低头认命', value:2 },
+      { label:'坐在池边刷了二十分钟手机，教练来了才下水', value:1 }
+    ]},
+  { id:'q2', dim:'W1', text:'泳池广播毫无预兆地开始播放《恭喜发财》。今天是七月，外面38°C。你正在自由泳换气，水下的世界里忽然灌进来刘德华的声音。你：',
+    opts:[
+      { label:'头埋下去继续游——水上在过年，水下是我的世界。两个世界互不打扰', value:3 },
+      { label:'停下，趴在泳道线上愣了三秒。"我现在到底是在游泳还是在吃年夜饭"', value:2 },
+      { label:'笑呛了一口水，转头跟隔壁泳道的人吐槽——"你听到了吗？？七月啊！！"', value:1 }
+    ]},
+  // W2 水中自控
+  { id:'q3', dim:'W2', text:'你在水里翻了个身准备仰泳，结果：',
+    opts:[
+      { label:'优雅转身，像海豚一样流畅', value:3 },
+      { label:'翻了，但呛了口水，假装没事', value:2 },
+      { label:'水花四溅，泳镜移位，救生员站起来了', value:1 }
+    ]},
+  { id:'q4', dim:'W2', text:'我在水里比在陆地上更自在。',
+    opts:[
+      { label:'认同', value:3 },
+      { label:'中立', value:2 },
+      { label:'不认同', value:1 }
+    ]},
+  // W3 水下镇定
+  { id:'q5', dim:'W3', text:'你换气时睁开眼，发现水面上漂着一根完整的、未拆封的火腿肠。它缓缓漂进你的泳道。方圆两米内没有其他人——这根火腿肠显然是在等你处理。你：',
+    opts:[
+      { label:'淡定地游过去，捡起来，放在池边。继续游。水下什么场面没见过——一根火腿肠算什么', value:3 },
+      { label:'拿着火腿肠愣住了。"谁的？？双汇还是金锣？？" 举着它环顾四周——无人认领', value:2 },
+      { label:'假装没看见。火腿肠漂过——别人的火腿肠，别人的人生课题。继续游', value:1 }
+    ]},
+  { id:'q6', dim:'W3', text:'脸埋在水里让我感到平静，而不是紧张。',
+    opts:[
+      { label:'认同', value:3 },
+      { label:'中立', value:2 },
+      { label:'不认同', value:1 }
+    ]},
+  // T1 技术执着
+  { id:'q7', dim:'T1', text:'你发现自己的自由泳划臂和教学视频里不一样。你：',
+    opts:[
+      { label:'上岸对着泳池玻璃做陆上模仿。"手应该这样...不对...再来"', value:3 },
+      { label:'在水里自己调了几次。"差不多吧。" 下次来之前一定会重看视频', value:2 },
+      { label:'"能前进不就行了？" 用独创姿势又游了八百米。水阻？那是水的问题', value:1 }
+    ]},
+  { id:'q8', dim:'T1', text:'一个六七岁的小孩站在池边，指着正在游泳的你大声问：\'爸爸，为什么那个叔叔/阿姨游得那么奇怪？\' 你听得很清楚。拳馆里被小孩点评拳法很丢人——泳池里呢？你：',
+    opts:[
+      { label:'停下来，笑着对小孩说："这叫自由泳。下来——我教你，保证比你爸教得好"', value:3 },
+      { label:'假装没听见。接下来每一划都默默开始纠正——身体比嘴诚实', value:2 },
+      { label:'"他说得对。确实游得奇怪。" 坦然接受。反正小孩不下水', value:1 }
+    ]},
+  // T2 理论vs直觉
+  { id:'q9', dim:'T2', text:'朋友在池边说你的蛙泳腿收腿时膝盖分太开了。你还在水里，手扒在池边，仰着头听完了这段点评。你：',
+    opts:[
+      { label:'在水里直接演示了窄膝收腿。"膝盖宽度不超过髋——流体力学。懂吧？" 朋友后悔提了这茬', value:3 },
+      { label:'"...是吗。" 接下来十圈蛙泳腿收得前所未有的窄。假装没在纠正——但每一下都刻意得不行', value:2 },
+      { label:'"我游得舒服。而且宽膝蛙泳像蛤蟆——蛤蟆游得快。" 继续用你的方式', value:1 }
+    ]},
+  { id:'q10', dim:'T2', text:'一位完全不认识的大爷在你游完一圈后趴在泳道线上拦住你：\'小伙子/小姑娘，你那个手入水不对——应该小拇指先入水，不能大拇指。我游了四十年了。\' 你：',
+    opts:[
+      { label:'"大爷那是七十年代的教法。现在共识是中指先入水——减小肩关节撞击。" 礼貌，精准', value:3 },
+      { label:'"哦是吗？谢谢大爷。" 微笑。继续用原来的方式游——大爷出发点是好的', value:2 },
+      { label:'"大爷您50米多少秒？" 拉下泳镜继续游。理论之争，水里见真章', value:1 }
+    ]},
+  // T3 泳姿多样性
+  { id:'q11', dim:'T3', text:'我愿意花时间学习新的泳姿，哪怕一开始很丑。',
+    opts:[
+      { label:'认同', value:3 },
+      { label:'中立', value:2 },
+      { label:'不认同', value:1 }
+    ]},
+  { id:'q12', dim:'T3', text:'泳池突然贴出通知：今日起试行按泳姿分区——1号道自由泳、2号道蛙泳、3号道蝶泳。你只会蛙泳，但2号道已经挤了五个人，像早高峰的地铁。你：',
+    opts:[
+      { label:'走向自由泳道。"其实我自由泳也会...大概...可能...试试就知道了"', value:3 },
+      { label:'挤进2号道，默默等待。拥挤是暂时的，但蛙泳的尊严是永恒的', value:2 },
+      { label:'去了自由泳道——然后继续游蛙泳。分什么泳姿？你游你的，我蛙我的', value:1 }
+    ]},
+  // E1 耐力vs爆发
+  { id:'q13', dim:'E1', text:'下水后第一圈你的状态：',
+    opts:[
+      { label:'配速均匀，蹬壁转身不减速——你是一台被设定为"巡航"的机器', value:3 },
+      { label:'前50米划臂频率让旁边的人以为省队下来了。第51米——在池边喘得像搁浅的鱼', value:1 },
+      { label:'不快不慢。别人看不出你游了200米还是2000米——你自己也不太确定', value:2 }
+    ]},
+  { id:'q14', dim:'E1', text:'游到第800米时你的内心活动：',
+    opts:[
+      { label:'才刚热身完，再来1200', value:3 },
+      { label:'数着还剩多少圈——12...不对，14...算了从头数', value:2 },
+      { label:'800米？我的人生格言是"游不动就漂，漂不动就上岸"', value:1 }
+    ]},
+  // E2 坚持度
+  { id:'q15', dim:'E2', text:'你的泳帽在游到中途时突然从头上一弹——飞了出去。它在水面上弹了两下，漂到了隔壁泳道一位陌生人面前。那个人捡起了你的泳帽，正在等你游过来。你：',
+    opts:[
+      { label:'游过去接过泳帽。"谢谢！不好意思。" 戴上，继续游。小插曲改变不了今天的训练计划', value:3 },
+      { label:'过去拿帽子顺便聊了两句。"硅胶的容易弹。""是啊我的也弹过。" 顺势休息——"正好歇一下"', value:2 },
+      { label:'眼角余光确认帽子已经被人捡起来了。算了。不要了。反正硅胶帽勒得头疼。从现在开始你是全泳池唯一不戴泳帽的人', value:1 }
+    ]},
+  { id:'q16', dim:'E2', text:'即使今天状态不好，我也会按计划下水游完。',
+    opts:[
+      { label:'认同', value:3 },
+      { label:'中立', value:2 },
+      { label:'不认同', value:1 }
+    ]},
+  // E3 计划性
+  { id:'q17', dim:'E3', text:'游到一半你突然灵光一闪——一个好到让自己觉得下周就要财务自由的点子。大脑开始自动展开商业计划书。你还有600米没游完。你：',
+    opts:[
+      { label:'把点子压进脑子的一个角落锁好。训练计划就是训练计划——600米游完再想。点子又不会自己游走', value:3 },
+      { label:'边游边想。一半脑子管划臂换气，一半脑子做市场分析——多线程是人类的光荣', value:2 },
+      { label:'立刻上岸拿手机记下来。游泳？明天还能游。点子？五分钟后可能就忘了。孰轻孰重一目了然', value:1 }
+    ]},
+  { id:'q18', dim:'E3', text:'泳池因比赛提前关门，而你计划好的训练被打乱了：',
+    opts:[
+      { label:'生气，非常生气，掏出手机查附近还有哪个泳池开着', value:3 },
+      { label:'有点烦，但算了——"正好今天休息日"', value:2 },
+      { label:'如释重负——正愁找不到理由不游呢', value:1 }
+    ]},
+  // S1 泳道社交
+  { id:'q19', dim:'S1', text:'在泳池里遇到同事/同学，你：',
+    opts:[
+      { label:'大方打招呼，"你也来游啊？"，然后在泳道里聊了起来', value:3 },
+      { label:'点头示意了一下，然后继续各游各的', value:2 },
+      { label:'把泳镜拉下来，潜入水下，假装没认出来——泳帽是最好的伪装', value:1 }
+    ]},
+  { id:'q20', dim:'S1', text:'你在淋浴间冲澡时发现自己的沐浴露不见了。两分钟前它还在。隔壁隔间传来洗澡声——以及一股和你同款沐浴露的香味。你：',
+    opts:[
+      { label:'敲隔板。"嗨，你是不是拿错沐浴露了？绿色的那瓶？没事，确认一下。" 友善但确定', value:3 },
+      { label:'在心里说了三遍"算了"。为了一瓶沐浴露跟陌生人搭话——值得吗？不值得。你用了洗发水替代沐浴露', value:2 },
+      { label:'加快冲洗速度，两分钟内从隔间消失。不是怂。是你突然觉得今天洗得很干净了', value:1 }
+    ]},
+  // S2 竞速本能
+  { id:'q21', dim:'S2', text:'自由泳时，旁边泳道的人超过了你。你的第一反应：',
+    opts:[
+      { label:'立刻加速——他不知道他刚刚点燃了什么', value:3 },
+      { label:'偷偷观察他的动作，心想"他划频比我高但划幅不行"', value:2 },
+      { label:'没注意到有人超我，我在和泳镜起雾搏斗', value:1 }
+    ]},
+  { id:'q22', dim:'S2', text:'救生员突然吹哨——所有人停在池中。一只飞蛾掉进了泳池，救生员正在用捞网救它。泳池暂停使用三分钟。你旁边泳道那个游得很快的陌生人也趴在泳道线上等着。你：',
+    opts:[
+      { label:'观察他的泳镜型号、肩宽比例、以及看飞蛾时的微表情。等待不是空白——是情报', value:3 },
+      { label:'觉得这场景值得一句吐槽。转头跟他说："还挺有爱心。" 他点点头。"是啊。" 对话结束。够了', value:2 },
+      { label:'闭眼漂着。飞蛾也好、旁边的人也好、停摆的三分钟也好——都是你水面漂流的背景', value:1 }
+    ]},
+  // S3 泳道边界感
+  { id:'q23', dim:'S3', text:'有人在快速泳道里慢悠悠地漂，你跟在后面：',
+    opts:[
+      { label:'找准时机加速超过去，心里骂了一句', value:3 },
+      { label:'跟着他的节奏游了一会儿，找机会超过', value:2 },
+      { label:'无所谓，我也漂着就行', value:1 }
+    ]},
+  { id:'q24', dim:'S3', text:'泳道里有人做了一件让你不爽的事（比如不打方向灯就转身）：',
+    opts:[
+      { label:'当场指出——"泳道礼仪了解一下"', value:3 },
+      { label:'心里不爽但没说什么，默默换了个泳道', value:2 },
+      { label:'不爽？我都没注意到他在干嘛', value:1 }
+    ]},
+  // G1 设备投入
+  { id:'q25', dim:'G1', text:'你的游泳装备总值大概等于：',
+    opts:[
+      { label:'可以买一张去海岛的机票——而且我真的买过', value:3 },
+      { label:'几百块，迪卡侬一站式解决，性价比拉满', value:2 },
+      { label:'五十块——路边摊泳镜+泳裤，剩下的钱买奶茶了', value:1 }
+    ]},
+  { id:'q26', dim:'G1', text:'你的泳镜有几副：',
+    opts:[
+      { label:'三副以上，室内用镀膜、室外用偏光、备用一副以防起雾', value:3 },
+      { label:'两副，一副常用的和一副"不知道什么时候买的旧款"', value:2 },
+      { label:'一副，镜片已经磨花了但不影响——反正也看不清', value:1 }
+    ]},
+  // G2 装备知识
+  { id:'q27', dim:'G2', text:'泳镜防雾技术，你的做法是：',
+    opts:[
+      { label:'用舌头舔镜片内侧——古老而有效的生物防雾技术', value:2 },
+      { label:'买了专门的防雾剂，定期涂抹', value:3 },
+      { label:'起雾了就起雾了，模模糊糊也是一种人生体验', value:1 }
+    ]},
+  { id:'q28', dim:'G2', text:'我能感觉到自己游泳时哪个动作不对，不需要别人指出。',
+    opts:[
+      { label:'认同', value:3 },
+      { label:'中立', value:2 },
+      { label:'不认同', value:1 }
+    ]},
+  // G3 实用vs装逼
+  { id:'q29', dim:'G3', text:'你在池边放下装备的瞬间，旁边的人可能会想：',
+    opts:[
+      { label:'"这个人的装备很专业，应该是个高手"——然后你下水游了蛙泳', value:3 },
+      { label:'"穿得很像一个经常游泳的人"——确实，一个月三次', value:2 },
+      { label:'"穿了条大裤衩就来游了"——但此人其实游得飞快', value:1 }
+    ]},
+  { id:'q30', dim:'G3', text:'关于泳帽，你的态度是：',
+    opts:[
+      { label:'硅胶泳帽三色轮换，和泳裤配色，每天选帽子像选领带', value:3 },
+      { label:'随便一个硅胶帽，能用就行', value:2 },
+      { label:'泳帽？那不勒脑袋吗？头发直接漂在水面上更自由', value:1 }
+    ]},
+  // Special gate
+  { id:'shower_gate', dim:'', text:'游泳结束后，你在淋浴间待多久？',
+    opts:[
+      { label:'冲一下就出来——我是来游泳的不是来洗澡的', value:1 },
+      { label:'正常冲个十来分钟，洗干净回家', value:2 },
+      { label:'四十分钟起。在里面唱歌、思考人生、偷听隔壁隔间在聊什么', value:3 }
+    ], special: true, kind: 'shower' }
+];
+
+const PERSONALITY_TYPES = {
+  DOLPH: {
+    code: 'DOLPH', cn: '海豚', emoji: '🐬',
+    intro: '你上辈子大概是海豚。这辈子户口本上印错了物种。',
+    desc: '你在水里的每一秒都像回家。蝶泳对你来说不是炫技——是你很自然地就游成这样了。别人的训练目标是"游完一千米"，你的训练目标是"今天蝶泳的入水角度还能再调半度"。周围的人在看你游蝶泳时会不自觉地憋气，因为你制造的水花让人无法呼吸——不是因为大，是因为太美了。你的存在让泳池变成了水族馆，而你恰好是那个最靓的展品。唯一的问题是：你可能不太理解为什么别人在水里那么费劲。',
+    pattern:'HHH-HMH-HHH-MHL-HLL',
+    training: [
+      '你已经很厉害了。真的。可以偶尔放松一点，不用每次都把训练当成奥运会选拔。',
+      '尝试教教别人——你的水感是天赋，但"解释"这个天赋需要另一种技能。',
+      '偶尔试试不戴表游一次，纯粹地感受水，而不是数据。'
+    ]
+  },
+  FROG: {
+    code: 'FROG', cn: '蛙王', emoji: '🐸',
+    intro: '蛙泳不仅是一种泳姿，是一种信仰，是一种生活方式。',
+    desc: '你只会蛙泳。但这不重要——因为你已经把蛙泳练到了极致。别人讨论自由泳打腿频率时你在练蛙泳，别人学蝶泳压胸时你在练蛙泳，别人做转身练习时你还在练蛙泳。你觉得蛙泳是最养生的泳姿，且不接受反驳。"蛙泳游得好的人才是真懂游泳。"——你。你对其他泳姿的态度不是排斥，是"我知道它们存在但我不需要"。你的蛙泳腿已经踢开了无数次水面，每一次都像在告诉世界：专一是一种力量。',
+    pattern:'MHL-LLM-MMM-LMM-LLL',
+    training: [
+      '你的蛙泳已经很好了。但——试着学一下自由泳？求求你了？哪怕就半圈？',
+      '蛙泳对膝盖有一定压力，注意别过量，偶尔交叉训练。',
+      '如果实在不想学其他泳姿，至少学一下正确的蛙泳转身——你现在的转身方式让泳道警察血压升高。'
+    ]
+  },
+  GEAR: {
+    code: 'GEAR', cn: '装备战士', emoji: '🦾',
+    intro: '你的装备总值可以买一艘皮划艇。但你游的是蛙泳。',
+    desc: '你可能是泳池里穿得最专业的那个人。三副Arena泳镜（室内镀膜、室外偏光、备用抗雾）、Speedo及膝泳裤、Garmin手表、骨传导耳机、A字浮板、手蹼、脚蹼、呼吸管——你的游泳包里装的东西比器材店还全。你的配速是七分半一百米。但这不重要。重要的是在这个泳池里有比你还慢但穿得更差的人吗？没有。你证明了：装备是游泳体验的第一生产力。你不是在游泳，你是在展示人类对流体力学产品的极致收藏。',
+    pattern:'MLL-HMH-LML-MHM-HHH',
+    training: [
+      '装备已经到位了。现在该让身体配得上它们了。建议：这周少看一个泳镜测评，多游一千米。',
+      '给手表设置震动提醒——"该游快点啦，你的配速在全泳池倒数第三"。',
+      '你的装备知识是真实的财富，可以和初学者分享——但别在人家第一个月就推荐五百块的泳镜。'
+    ]
+  },
+  CORPSE: {
+    code: 'CORPSE', cn: '浮尸', emoji: '🧟',
+    intro: '只要漂得够久，我就是水里最放松的人。',
+    desc: '你有一种超能力：仰面朝天漂在水面上，进入一种介乎睡眠和冥想之间的状态。泳池里的喧嚣与你无关，你漂浮的姿态让救生员多次犹豫要不要吹哨。有一次你漂得太舒服差点睡过去，被人以为是真的出事了——醒来时围了一圈人在讨论要不要打120。但你不care。漂着不是"偷懒"，是一种高级的水中哲学。当全世界都在内卷——你在漂着。当旁边泳道的人在冲刺间歇——你在漂着。当游泳馆快关门了——你还在漂着。浮尸不是死，是一种极致的松弛。你是泳池里最令人羡慕的人。',
+    pattern:'HMH-LLL-LLL-HML-LLL',
+    training: [
+      '漂着是一种境界，但偶尔也动一动吧。你的心肺功能在给你发求救信号。',
+      '可以定个小目标：每漂五分钟后游一个来回。慢慢地你可能会发现...游起来也挺爽？',
+      '仰漂对颈椎有好处，但光漂不游对减脂没好处。建议增加水中行走——一个温和的过渡方案。'
+    ]
+  },
+  POLICE: {
+    code: 'POLICE', cn: '泳道警察', emoji: '👮',
+    intro: '泳池秩序，由我守护。',
+    desc: '你心里有一套完整的泳道交通法规。"快速泳道请保持时速不低于某值"、"超车请打方向灯"、"不要在泳道中间停下来"、"不要在泳道尽头聊天"——你对这些规则的执念已经超过了大多数救生员的职业热情。看到有人在快速泳道漂蛙泳，你的血压比游泳强度还高。你有强烈冲动想跟逆游的人说"你知道吗你相当于在高速公路上逆行"。你可能已经因此跟陌生人发生过口角——并且你觉得你是对的（是的，你确实是对的）。但泳池不是你的辖区，你只有执法权没有处罚权。这种无力感是你游泳时最大的痛苦来源。',
+    pattern:'MLH-MHL-HMH-HHH-MML',
+    training: [
+      '你的规则意识是对的——泳道礼仪确实需要有人维护。但也许语气可以温和一点。',
+      '建议在游到池边时深吸一口气，在水下吐出来——这是你的"愤怒管理"练习。',
+      '如果实在受不了，找个非高峰时段去游。那时候整个泳池都是你的辖区，只有你一个人。'
+    ]
+  },
+  SINK: {
+    code: 'SINK', cn: '沉船', emoji: '🪦',
+    intro: '水对我而言不是浮力环境——是不断下沉的深渊。',
+    desc: '你有一个令人困惑的体质：别人的身体天然有浮力，你的身体天然有下沉力。打腿练习中，泡沫板前进的速度比你快——因为你在往下沉。教练说"放松就能浮起来"——你已经放松到快睡着了，还是在沉。你的自由泳看起来像是在和重力做殊死搏斗，实际上也确实是在和重力做殊死搏斗。但你没有放弃。即使每次游泳等于一场和水深对抗的战争，你依然出现在泳池里。说实话，这比那些天生浮力好的人更令人尊敬。你不是沉船——你是潜水艇，只是暂时还没安装动力系统。',
+    pattern:'LML-MLL-LLL-MLL-LML',
+    training: [
+      '你的核心问题可能是身体位置——试试压低头部、收紧核心、眼睛看池底。',
+      '建议花专门的时间练漂浮和打腿。不求快，先把屁股拉出水面。',
+      '找教练看一次你的姿势。有时候一个小调整（比如不要抬头）就能解决80%的下沉问题。'
+    ]
+  },
+  PHILO: {
+    code: 'PHILO', cn: '冲洗区哲学家', emoji: '🚿',
+    intro: '游了二十分钟，洗了四十分钟。淋浴间是我的修道院。',
+    desc: '你游泳结束后做的第一件事不是擦干身体——是开启一段漫长的、无人打扰的淋浴思考时间。热水流过全身时，你的大脑CPU利用率达到峰值。你在这里复盘今天的训练（"今天打腿好像比上次好了一点"），思考人生方向（"我是不是该换工作了"），构思创作（淋浴间产生过无数被埋没的才华）。隔壁隔间的人换了三茬了，你还在冲。直到热水开始变温、手指皱得不像自己的、外面的人开始敲门——你才依依不舍地关掉水龙头。你不是在洗澡，你是在进行一种水疗式的精神修行。游泳池只是前菜，淋浴间才是主会场。',
+    pattern:'MLL-MML-LLL-MLH-HLL',
+    training: [
+      '淋浴思考是高质量的精神活动。但如果能把游泳时间也提升到淋浴时间的一半就更好了。',
+      '把淋浴时的思考记下来——你可能是下一个写出《水中冥想》的人。',
+      '注意热水时间。毕竟后面还有人在排队。以及你的皮肤屏障需要一些同情。'
+    ]
+  },
+  LEAVE: {
+    code: 'LEAVE', cn: '请假大师', emoji: '👻',
+    intro: '年卡在手，人不在池。游泳馆感谢您的捐赠。',
+    desc: '你上次下水是什么时候？不重要。重要的是你拥有年卡。那张卡在你的钱包里安静地躺着，像一个沉默的嘲弄者。一月份你发誓"今年要游五十次"，现在是六月——你已经欠了三十五次了。"今天降温了"、"下雨了不想出门"、"加班太累了"、"周末泳池人太多"——你的请假理由库比训练计划更丰富。但是！你没有取消年卡。这说明在你的内心深处，有一条鱼还在微弱地扑腾。那条鱼叫"我总有一天会回去的"。而游泳馆的财务部门真心地感谢你——你是他们最优质的客户：付费，不消耗水电。',
+    pattern:'LLL-LLM-LLM-LMM-HLL',
+    training: [
+      '年卡已经买了。最差的情况是继续不去——但最好从今天开始去一次。就一次。',
+      '不要定"一周三次"的目标。定"这周去一次"。完成一次再说。',
+      '把泳包装好放在门口。降低启动成本。你需要战胜的不是水，是出门。'
+    ]
+  },
+  CHAT: {
+    code: 'CHAT', cn: '水聊大师', emoji: '💬',
+    intro: '五百米游了一小时——其中四十五分钟在聊天。',
+    desc: '你去游泳的主要目的不是游泳。是认识人、聊天、交流。你可能是泳池里人缘最好的人——从救生员到常客到前台，你都能聊上几句。你在泳道尽头停下来的频率远超常人，因为"刚好碰到一个认识的人"。你的平均配速无法计算——因为你的Apple Watch以为你在间歇训练：游25米停五分钟。但你觉得这才是游泳的正确打开方式：水是一种社交润滑剂。在水里人都放松了，话题也打开了。你不是在浪费时间——你是在构建一个以泳池为中心的社交网络。',
+    pattern:'MML-MLH-LML-HHH-LLL',
+    training: [
+      '社交是好事。但如果偶尔能连续游十圈不聊天，你会惊讶地发现自己的心肺功能还有提升空间。',
+      '建议：前半小时专注游，后半小时放开聊。"先干活再社交"——成年人最后的体面。',
+      '你的人际网络是真正的资产。下次可以组织一个"泳友群"——约好时间一起认真游，游完再聊。'
+    ]
+  },
+  NEMO: {
+    code: 'NEMO', cn: '小丑鱼', emoji: '🐠',
+    intro: '游得很认真。但永远游不直。',
+    desc: '你的泳道是一条S形曲线。你不是故意要游歪的——你就是游不直。每次游自由泳你都在泳道里做微幅的左右漂移，跟在后面的游泳者以为你在画龙。你的游泳姿势不能说不对，也不能说对——更像是"有自己想法的标准姿势"。看着水面上的泳道线从你的左边漂到右边再漂回左边，你会想"这泳道设计不合理吧怎么是弯的"。但其实是你游歪了。好在你不care。游直的代价是左右划臂对称——而你右臂的力气大概是左臂的1.7倍。这是天赋吗？不是。这是你的特点。小丑鱼不需要游直线——电影里的尼莫也没游直过。',
+    pattern:'MML-MHL-MLM-HMM-LLM',
+    training: [
+      '游不直通常是两侧发力不均。单侧呼吸是主要原因——试试练双侧呼吸。',
+      '做单臂划水练习（另一只手放在体侧），专门练弱侧。你的强侧已经够强了。',
+      '找个人在池边帮你看着，每次游歪了就喊你——外部反馈比自我感觉有效得多。'
+    ]
+  },
+  HYPE: {
+    code: 'HYPE', cn: '出发台战神', emoji: '🔥',
+    intro: '入水前是世界级。入水后需要一个救生圈。',
+    desc: '出发台上的你让人想起了奥运会决赛。完美的流线型、收紧的肌肉、专注的眼神——旁边泳道的人下意识屏住了呼吸。你入水的那一刻水花极小，身体角度完美，水下蝶泳腿看起来有职业选手的风范。然后你在五米处把头抬了起来。泳镜在脖子上。泳帽歪了。接下来的五十米你以一种"和水打架"的姿态游完了全程。每次你站上出发台，都像在说"这一次一定行"。大多数时候还是不行。但那种"万一呢"的信念支撑着你一次次跳下去。你不是失败者——你是泳池里最勇敢的乐观主义者。',
+    pattern:'MHM-HML-HMM-MMH-HLM',
+    training: [
+      '你的入水技术可能已经领先游泳水平两个级别了。现在该追一下游泳水平了。',
+      '入水前把泳镜戴紧。求你了。每次看你出水后泳镜在脖子上我都不忍心。',
+      '练习从水下蝶泳腿过渡到第一次划臂的衔接。你的华丽开场需要一个体面的后续。'
+    ]
+  },
+  COUNT: {
+    code: 'COUNT', cn: '数圈强迫', emoji: '🔢',
+    intro: '刚才我数到第几圈了？算了从头数。',
+    desc: '你永远不知道自己游了多少米。不是因为你记性差，是因为游泳的时候你的大脑在同时处理太多事："这一圈划了多少下？呼吸节奏对吗？对面那个人游得好快啊他有女朋友吗？刚才我数到第14圈还是第15圈？嗯从第10圈开始重新数吧。第10圈...第11圈...对面那个人的泳裤什么牌子...第12圈...不对刚才想什么呢现在是第几圈？"你最后在泳池里游了大概900米，但你跟朋友说今天游了"一千多吧"。Garmin和Apple Watch是为你们这种人发明的。你的数圈能力已经在无数次失败中进化出了一种新的策略：看心率——心率够高说明游够了。',
+    pattern:'MLH-HMH-HML-MLH-MHL',
+    training: [
+      '买块手表。真的。你的大脑不适合做计数器——让机器替你数。',
+      '如果不买手表：用硬币或筹码法——游完一圈挪一个筹码。简单粗暴不会骗你。',
+      '或者改游时间制：不管距离，游45分钟。这样你永远不知道自己游了多少，但至少不焦虑。'
+    ]
+  },
+  WATCH: {
+    code: 'WATCH', cn: '数据党', emoji: '⌚',
+    intro: 'SWOLF值、划频、心率区间、每百米配速——我都知道。我游得慢，但我知道。',
+    desc: '你可能是泳池里最慢的戴Garmin的人。但这不重要——因为你掌握的数据量不输任何专业运动员。SWOLF值（你解释给朋友听："就是游泳效率，数值越低越好"）、划频（Stroke Rate）、每100米配速曲线、心率区间百分比——你游完一场的数据报表比你的工作总结还长。你游到一半可能会停下来调整手表设置。这在别人看来很滑稽——"游都游不动了还调表"——但你知道你在做什么：你在追求一种被量化的泳生。数字不会骗人。即使数字说你的配速比上周慢了12秒。',
+    pattern:'MLH-HHH-HMM-MLH-HHM',
+    training: [
+      '你的数据已经是全泳池最详细的了。下一步：让配速配得上你的数据。',
+      '偶尔摘掉手表游一次。感受水而不是数字。你的身体有自己的智慧——听听它。',
+      'SWOLF值低 ≠ 游得好。如果你用很慢的速度滑行，SWOLF当然低。注意看配速和SWOLF的比值。'
+    ]
+  },
+  TURBO: {
+    code: 'TURBO', cn: '涡轮增鸭', emoji: '💨',
+    intro: '第一圈：菲尔普斯。第二圈：溺水的鸭子。',
+    desc: '下水后前50米的你像一台被点燃了加力燃烧室的战机。划臂有力，打腿如马达，水花四溅的气势让旁边的人自动给你让道。第51米开始，你的所有系统开始报警。第75米，你在池边大口喘气，眼神涣散，像一条被冲到岸上的鱼。你的游泳方式的本质是：用200%的功率完成前5%的距离，然后用50%的功率（和100%的痛苦）完成剩余部分。你不是不会分配体能，你只是觉得"全力才叫运动"。你错了。但你看上去很快乐——至少在第一圈。',
+    pattern:'MHM-LLM-MLL-LLL-LLL',
+    training: [
+      '学一下配速。游之前告诉自己："今天第一圈要比平时慢两秒。"——然后咬牙盯着自己的速度别起飞。',
+      '试试长距离慢游（LSD）：以能边游边聊天的速度连续游至少400米。你的心肺系统会感谢你。',
+      '在泳池里找一个游得比你稍慢的人，跟着ta的节奏游。节奏是会传染的。'
+    ]
+  },
+  MER: {
+    code: 'MER', cn: '人鱼', emoji: '🧜',
+    intro: '每一次转身都是水下的舞蹈。',
+    desc: '你在水里有一种说不清道不明的优雅感。可能你自己没注意到——但旁人看到了。你的转身很流畅，手臂抬起时水花极小，海豚腿有一种柔美的韵律。你游得不一定是全场最快的，但一定是全场最好看的。你不是在游泳，你是在水里"表达"。你进池子不是为了运动，是为了某个说不清楚的东西——和水的对话、身体被水包裹的愉悦、那种"在水里我才是真实的自己"的感受。你可能不会游蝶泳，但没关系——你的人鱼特质已经在水下的每一个转身里暴露了。',
+    pattern:'HMH-HHM-HMM-HLM-HMM',
+    training: [
+      '你的水感是天赋。别浪费它。考虑去上同步游泳（花样游泳）课——你会发现新的世界。',
+      '可以在现有基础上增加力量训练。优雅需要力量的支撑——看看真的鱼。',
+      '拍个水下视频。不是为了发社交媒体——是真的看看自己有多好看。然后可以考虑发社交媒体。'
+    ]
+  },
+  ROCK: {
+    code: 'ROCK', cn: '石斑鱼', emoji: '🪨',
+    intro: '我沉。我沉得很稳定。我沉得很有尊严。',
+    desc: '你属于一种罕见的人体类型：密度大于水的平均密度。别人靠浮力漂在水面上，你靠意志力漂在水面上。教练说"人体天然有浮力"——这句话你听了想笑。你不知道"漂着"是什么感觉，你只知道"不下沉"是需要持续做功的。但你在池底并不难过。你很适应底部生活——石斑鱼也是这么过的。在别人炫技的时候你在池底守着自己的位置。你比任何人都更理解水底世界。如果有人掉了一副泳镜在池底，你是唯一能找到的人。石斑鱼也许不优雅——但石斑鱼有存在的价值和底气。',
+    pattern:'LLL-LLL-MLL-LML-LLL',
+    training: [
+      '你的身体密度可能确实偏高（肌肉量高？骨密度高？）。好消息是：随着技术改善，身体位置会提升。',
+      '核心收紧、头压低、胸部下压——这三个动作能让你的下半身浮起来。找教练看看。',
+      '加强打腿练习。打腿不仅产生推进力，更能抬高下半身。泡沫板是你的朋友。'
+    ]
+  },
+  WARM: {
+    code: 'WARM', cn: '温泉派', emoji: '♨️',
+    intro: '水温低于28度？那不是泳池，是刑场。',
+    desc: '你对水温的敏感度已经超出了常人的理解范围。泳池入口显示屏上的数字是你今天是否下水的最重要决策依据。28度是底线。27度需要心理建设。26度以下——你已经在考虑要不要在水里抖成筛子。你在入水时花费的时间比任何人都长：脚趾探水温、小腿试试、膝盖以下、大腿以下——这个过程大约需要五分钟。你羡慕那些直接跳进去的人，但你永远无法理解他们。"他们是不是没有痛觉？"——你。你的泳池列表里有严格的水温排名，你知道全城哪一个泳池的恒温系统最稳定。',
+    pattern:'HLM-HML-LLL-HLM-MHH',
+    training: [
+      '人类是恒温动物。下水后几分钟你的身体就会适应。相信一下这几十亿年进化出来的功能。',
+      '入水前做充分热身——不是为了运动安全，是为了让身体温度和水温差缩小。',
+      '也可以考虑买件短袖防寒泳衣。不是必需品——但能让你在冬天也走进泳池。'
+    ]
+  },
+  SLAP: {
+    code: 'SLAP', cn: '水花制造者', emoji: '💦',
+    intro: '游泳不只是前进——还有轰炸式打腿和瀑布式换气。',
+    desc: '隔壁泳道的人在你游泳时会本能地远离中线。不是因为你游得快——是因为你制造的水花可以淋到隔壁泳道的人。你的打腿声音在泳池的任何角落都能听到——"啪啪啪啪啪啪"——像在给整个泳池放背景音乐。你从水里抬头换气的瞬间，水花飞溅的范围大约直径两米。上岸后整个泳池的人头发都是干的——除了你旁边那两个人，他们像被浪打了一样。你可能不知道自己在制造水花。或者你知道但不知道怎么办。"这不就是游泳吗？"——你在游泳。只是恰好伴随了海啸级的水花。',
+    pattern:'MML-LLL-MML-HML-MLM',
+    training: [
+      '水花大 = 能量损耗大。你以为你在推进，其实你是在灌溉空气。',
+      '练习：把打腿的幅度缩小。脚踝应该在水面下方，不是在水面上方。你的膝盖不要太弯。',
+      '让朋友用手机在水下拍你看你的手臂入水点。入水时应该是手指先入水、手臂伸直、没有拍击声。'
+    ]
+  },
+  TEACH: {
+    code: 'TEACH', cn: '野教练', emoji: '🎓',
+    intro: '你不是救生员。你不是教练。但你有一颗教练的心。',
+    desc: '你在泳池里看到别人游得不好会很难受。真的太难受了。你控制不住想过去说"你这个腿收的时候膝盖分太开了"、"你自由泳手入水太靠近头了"、"你转身的时候头抬太高了"。你有时候真的说了。大多数时候别人礼貌地接受了（然后换泳道了）。你觉得你是在帮助别人——你的出发点是好的。你可能看了很多教学视频，你的理论知识确实很丰富。但问题是——人家没问。你在泳池里是一个未经认证、未受邀请、但知识储备充足的"编外教练"。野教练不是贬低你——是说你野生、自由、没有边界。',
+    pattern:'MLH-HHH-HMH-HHH-MHM',
+    training: [
+      '你的知识是真实的。但教学不是"告诉别人正确答案"——是在别人需要的时候提供帮助。',
+      '忍住不说。这比任何游泳技术都难练。但要练。在泳池尽头深呼吸然后咬住嘴唇。',
+      '如果你真的想教——考个教练证。这样你可以合法地"指出别人动作不对"。而且还能赚钱。'
+    ]
+  },
+  O2: {
+    code: 'O2', cn: '缺氧战士', emoji: '😤',
+    intro: '每游25米消耗的氧气约等于攀爬一座6000米雪山。',
+    desc: '你的游泳过程是不断地在"拼命游"和"拼命呼吸"之间循环。每一圈游完你双手扒在池边上喘气的样子让人想起纪录片里刚出生的小羚羊——刚站起来，腿还在抖，但毕竟活下来了。你的心率在游了50米之后就已经到了Zone 4。而你还剩950米。你的游泳体验不是你和水的关系——是你和肺的关系。你不是游不动，你是喘不上气。别人在池边休息200米是为了恢复体力——你在池边休息是因为如果不休息你会成为今天的新闻。"游泳者因不换气不幸..."——不会的，因为你总是及时停下来。',
+    pattern:'MML-MLL-LLL-MLL-HLL',
+    training: [
+      '你的问题不是心肺——是呼吸节奏。在水里不要憋气后猛呼——保持平稳持续的吐气。',
+      '从很慢的速度开始游。慢到你觉得自己太慢了。在这个速度下练呼吸。',
+      '试一下每三划换一次气（双侧）。两侧换气能让你在水下时间平均分布，氧债不会单侧堆积。'
+    ]
+  },
+  DRIFT: {
+    code: 'DRIFT', cn: '漂流瓶', emoji: '🌊',
+    intro: '我下水了。我在游。我在想。我刚才在想？好问题。',
+    desc: '你游泳的时候大脑从不关机。你上岸之后不记得自己在游什么——因为你一直在想别的。你在想今天开会时隔壁部门说的那句话是不是在暗示什么。你在想晚上吃什么。你在想那个三年前在图书馆跟你借笔的人现在过得怎么样了。游泳对你来说是一种"身体托管模式"——身体在机械地进行重复动作，而精神已经漂流到了很远的地方。你偶尔会被池壁撞醒——"哦对，该转身了"。你不是在训练——你是在进行一种流动冥想。只是这个冥想恰好消耗卡路里。',
+    pattern:'HMM-MLL-MLL-HMM-LLL',
+    training: [
+      '你有天然的正念天赋。游泳+放空是最高效的减压方式之一——继续保持。',
+      '但如果你真的想提升游泳水平：每次下水前定一个技术焦点（比如"今天注意高肘"），然后真的注意。',
+      '可以试试"游泳日记"——游完后记下今天在想什么。你会发现你的漂流是有规律的。'
+    ]
+  },
+  SEAL: {
+    code: 'SEAL', cn: '海豹', emoji: '🦭',
+    intro: '圆滚滚但灵活——水里最可爱的存在。',
+    desc: '你可能不是泳池里最瘦的、最快的、最专业的。但你是泳池里最让人开心的存在。你下水的方式有一种笨拙的优雅——有点像水獭、有点像海豹、有点像"不太擅长游泳但很享受的人"。你从不在意别人的目光，所以你游得特别自在。你的泳姿可能不是教科书般的标准，但你有自己的节奏。你的笑声在水面上回荡——"哈哈我又呛水了"——你笑得比游得还开心。你以为你在傻乐——但周围的人都在想"我什么时候才能像ta那么快乐"。海豹不是在游泳，海豹是在享受。',
+    pattern:'HMH-MHL-MHL-HHH-LLH',
+    training: [
+      '你的快乐是泳池里最稀缺的资源。别丢失这个。技术可以慢慢提升——快乐是根本。',
+      '如果有一天你想认真学了——找教练。你的身体协调性其实不差，只是缺一个方向。',
+      '参加一次公开水域活动。海豹在自然水域里会更加快乐。'
+    ]
+  },
+  SHARK: {
+    code: 'SHARK', cn: '鲨鱼', emoji: '🦈',
+    intro: '只要我还在游，泳道就是我的猎场。',
+    desc: '你一下水，画风就变了。别人是去游泳，你是去狩猎。你游自由泳时肩膀在水面上滑过，头不抬、眼不眨，像一把刀划过水面。你不跟别人比赛——但你的速度让周围的人自动变成背景板。每次转身你都做一个标准到吓人的滚翻，然后水下蝶泳腿发力蹬出——别人刚游到中线你已经在对岸了。你对速度的追求不是虚荣——是本能。你享受的是那种"水从耳边滑过"的声音、心跳加速但身体还能精准执行任务的感觉。鲨鱼的字典里没有"累了"——只有"今天巡航速度多少"。',
+    pattern:'HHH-HHH-HHH-HHM-HMM',
+    training: [
+      '你已经是泳池里的食物链顶端了。注意休息——鲨鱼也需要睡觉。',
+      '可以考虑参加业余比赛。你在泳池里找不到的对手在比赛里等着你。',
+      '偶尔慢下来陪新手游一次。让他们看看"游得好的人是什么样子"——比看视频有用。'
+    ]
+  }
+};
+
+// Special types
+const SPECIAL_TYPES = {
+  SHOWER: {
+    code: 'PHILO', cn: '冲洗区哲学家', emoji: '🚿',
+    intro: '游了二十分钟，洗了四十分钟。淋浴间是我的修道院。',
+    desc: PERSONALITY_TYPES.PHILO.desc
+  },
+  FALLBACK: {
+    code: 'WATER', cn: '水怪', emoji: '👾',
+    intro: '你的泳池人格过于独特，标准库已拒绝分类。',
+    desc: '恭喜！你的十五维度组合过于神奇，我们的人格匹配引擎转了三圈之后选择了放弃。你不是任何一种已知的泳池生物——你是全新的物种。你的训练日记是迷，你的游泳方式是谜，你选择在泳池里做什么也是谜。但不管怎样，你在水里——仅凭这一点就值得尊重。水怪不是贬低，是承认：你超出了我们的理解范围。请查看下方的维度雷达图，自行评估你的泳生。',
+    pattern:'MMM-MMM-MMM-MMM-MMM'
+  }
+};
+
+// ==================== LOGIC ====================
+
+let state = {
+  screen: 'intro',
+  answers: {},
+  shuffledQuestions: [],
+  currentIndex: 0,
+  result: null
+};
+
+const $ = id => document.getElementById(id);
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startTest() {
+  state.answers = {};
+  const qs = shuffle(QUESTIONS.filter(q => !q.special));
+  // Insert shower gate at random position after first quarter
+  const gate = QUESTIONS.find(q => q.special);
+  const gatePos = Math.floor(qs.length * 0.3) + Math.floor(Math.random() * Math.floor(qs.length * 0.4));
+  state.shuffledQuestions = [...qs.slice(0, gatePos), gate, ...qs.slice(gatePos)];
+  state.currentIndex = 0;
+  state.result = null;
+  showScreen('test');
+  renderQuestion();
+}
+
+function showScreen(name) {
+  state.screen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(name).classList.add('active');
+}
+
+function renderQuestion() {
+  const q = state.shuffledQuestions[state.currentIndex];
+  const total = state.shuffledQuestions.length;
+  $('qNum').textContent = `${state.currentIndex + 1}/${total}`;
+  $('progressBar').style.width = `${(state.currentIndex / total) * 100}%`;
+
+  $('qDim').textContent = '维度已隐藏';
+  $('qModel').textContent = '';
+  $('qText').textContent = q.text;
+
+  const selectedVal = state.answers[q.id];
+  $('qOptions').innerHTML = q.opts.map((o, i) => {
+    const cls = selectedVal === o.value ? 'option selected' : 'option';
+    return `<button class="${cls}" data-value="${o.value}">${String.fromCharCode(65 + i)}. ${o.label}</button>`;
+  }).join('');
+
+  document.querySelectorAll('#qOptions .option').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const val = parseInt(btn.dataset.value);
+      state.answers[q.id] = val;
+      document.querySelectorAll('#qOptions .option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      $('btnNext').disabled = false;
+    });
+  });
+
+  $('btnNext').disabled = !state.answers[q.id];
+}
+
+function nextQuestion() {
+  state.currentIndex++;
+  if (state.currentIndex >= state.shuffledQuestions.length) {
+    computeAndShowResult();
+  } else {
+    renderQuestion();
+  }
+}
+
+function sumToLevel(sum) {
+  return sum <= 3 ? 'L' : sum === 4 ? 'M' : 'H';
+}
+
+function computeAndShowResult() {
+  // Compute dimension scores
+  const rawScores = {};
+  const levels = {};
+  Object.keys(DIM_META).forEach(d => { rawScores[d] = 0; });
+
+  const allQs = [...QUESTIONS.filter(q => !q.special), ...state.shuffledQuestions.filter(q => q.special)];
+  allQs.forEach(q => {
+    if (q.dim && state.answers[q.id]) {
+      rawScores[q.dim] += state.answers[q.id];
+    }
+  });
+
+  Object.entries(rawScores).forEach(([d, sum]) => {
+    levels[d] = sumToLevel(sum);
+  });
+
+  // Check shower gate trigger
+  const showerAnswer = state.answers['shower_gate'];
+  const isShowerTriggered = showerAnswer === 3;
+
+  // Pattern matching
+  const dimOrder = ['W1','W2','W3','T1','T2','T3','E1','E2','E3','S1','S2','S3','G1','G2','G3'];
+  const userLevels = dimOrder.map(d => levels[d]);
+
+  const allTypes = Object.entries(PERSONALITY_TYPES);
+  const ranked = allTypes.map(([code, type]) => {
+    const pattern = type.pattern.split('-').join('').split('');
+    let distance = 0, exact = 0;
+    for (let i = 0; i < 15; i++) {
+      if (userLevels[i] !== pattern[i]) distance++;
+      else exact++;
+    }
+    const similarity = Math.max(0, Math.round(100 * (1 - distance / 15)));
+    return { ...type, id: code, distance, exact, similarity };
+  }).sort((a, b) => {
+    if (a.distance !== b.distance) return a.distance - b.distance;
+    return b.exact - a.exact;
+  });
+
+  const best = ranked[0];
+  let finalType, modeText, badge, sub;
+
+  if (isShowerTriggered) {
+    finalType = PERSONALITY_TYPES.PHILO;
+    modeText = '🚿 淋浴因子触发';
+    badge = '匹配度 100% · 淋浴人格已接管';
+    sub = '您在淋浴间的时长引起了系统的注意。泳池人格已被覆盖——淋浴哲学家接管了所有维度的解释权。';
+  } else if (best.similarity < 53) {
+    finalType = SPECIAL_TYPES.FALLBACK;
+    modeText = '⚠️ 标准库罢工';
+    badge = `最高匹配仅 ${best.similarity}%，已兜底`;
+    sub = '标准人格库拒绝为你的泳池行为负责。系统已被迫分配水怪人格。';
+  } else {
+    finalType = best;
+    modeText = '';
+    badge = `匹配度 ${best.similarity}% · 维度命中 ${best.exact}/15`;
+    sub = best.exact >= 11 ? '维度高度命中，此人就是你。' : best.exact >= 7 ? '维度命中度较高，可信。' : '维度命中度一般，你可能介于几种类型之间。';
+  }
+
+  state.result = { rawScores, levels, ranked, best, finalType, isShowerTriggered, modeText, badge, sub };
+  renderResult();
+  showScreen('result');
+}
+
+function renderResult() {
+  const { rawScores, levels, best, finalType, isShowerTriggered, modeText, badge, sub } = state.result;
+
+  $('rCode').textContent = `SWIMTI-${finalType.code}`;
+  $('rEmoji').textContent = finalType.emoji;
+  $('rName').textContent = finalType.cn;
+  $('rTagline').textContent = finalType.intro;
+  $('rSim').textContent = best.similarity + '%';
+  $('rExact').textContent = best.exact + '/15';
+
+  let descHtml = `<p>${finalType.desc}</p>`;
+  if (modeText) descHtml += `<p style="color:var(--gold);margin-top:8px;">${modeText}</p>`;
+  $('rDesc').innerHTML = descHtml;
+
+  if (isShowerTriggered && best.id !== 'PHILO') {
+    $('rSecondary').style.display = 'block';
+    $('rSecondary').innerHTML = `你的<strong>游泳人格</strong>本是 <strong>${best.cn}</strong>（${best.similarity}%匹配），但淋浴间里的你太强大了——已触发<strong>冲洗区哲学家</strong>覆盖。`;
+  } else if (!isShowerTriggered && best.exact < 11) {
+    const second = state.result.ranked[1];
+    $('rSecondary').style.display = 'block';
+    $('rSecondary').innerHTML = `次选人格：<strong>${second.cn} ${second.emoji}</strong>（${second.similarity}%匹配，离你也不远）`;
+  } else {
+    $('rSecondary').style.display = 'none';
+  }
+
+  // Radar chart
+  drawRadar(userRadarData(levels));
+  // Dimension breakdown
+  renderDimensions(levels);
+  // Training
+  renderTraining(finalType);
+}
+
+function userRadarData(levels) {
+  const groups = [
+    { label: '水感', dims: ['W1','W2','W3'] },
+    { label: '技术', dims: ['T1','T2','T3'] },
+    { label: '耐力', dims: ['E1','E2','E3'] },
+    { label: '社交', dims: ['S1','S2','S3'] },
+    { label: '装备', dims: ['G1','G2','G3'] },
+  ];
+  return groups.map(g => {
+    const avg = g.dims.reduce((s, d) => s + (levels[d] === 'H' ? 3 : levels[d] === 'M' ? 2 : 1), 0) / 3;
+    return { label: g.label, value: avg / 3 };
+  });
+}
+
+function drawRadar(data) {
+  const canvas = $('radar');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const cx = w/2, cy = h/2;
+  const n = data.length;
+  const r = 110;
+  const levels = 3;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Background grids
+  for (let l = 1; l <= levels; l++) {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const angle = (Math.PI * 2 / n) * i - Math.PI / 2;
+      const rr = (r / levels) * l;
+      const x = cx + rr * Math.cos(angle);
+      const y = cy + rr * Math.sin(angle);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(0,150,199,0.15)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Axis lines
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 / n) * i - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + r * Math.cos(angle), cy + r * Math.sin(angle));
+    ctx.strokeStyle = 'rgba(0,150,199,0.1)';
+    ctx.stroke();
+  }
+
+  // Data polygon
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 / n) * i - Math.PI / 2;
+    const rr = r * data[i].value;
+    const x = cx + rr * Math.cos(angle);
+    const y = cy + rr * Math.sin(angle);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,150,199,0.25)';
+  ctx.fill();
+  ctx.strokeStyle = '#0096c7';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Data points
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 / n) * i - Math.PI / 2;
+    const rr = r * data[i].value;
+    ctx.beginPath();
+    ctx.arc(cx + rr * Math.cos(angle), cy + rr * Math.sin(angle), 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#0096c7';
+    ctx.fill();
+  }
+
+  // Labels
+  ctx.font = '13px -apple-system, sans-serif';
+  for (let i = 0; i < n; i++) {
+    const angle = (Math.PI * 2 / n) * i - Math.PI / 2;
+    const rr = r + 20;
+    const x = cx + rr * Math.cos(angle);
+    const y = cy + rr * Math.sin(angle);
+    ctx.fillStyle = '#1a3a4a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(data[i].label, x, y);
+  }
+}
+
+function renderDimensions(levels) {
+  const order = [
+    { group:'🌊 水感模型', dims:['W1','W2','W3'] },
+    { group:'🔧 技术模型', dims:['T1','T2','T3'] },
+    { group:'💪 耐力模型', dims:['E1','E2','E3'] },
+    { group:'👥 社交模型', dims:['S1','S2','S3'] },
+    { group:'🎒 装备模型', dims:['G1','G2','G3'] },
+  ];
+
+  let html = '<h3>📊 十五维度解析</h3>';
+  order.forEach(g => {
+    html += `<div style="color:var(--accent);font-size:13px;margin:14px 0 8px;font-weight:600;">${g.group}</div>`;
+    g.dims.forEach(d => {
+      const meta = DIM_META[d];
+      const lvl = levels[d];
+      const valMap = { L: 1, M: 2, H: 3 };
+      const pct = (valMap[lvl] / 3) * 100;
+      const explain = meta[lvl];
+      html += `<div class="dim-item">
+        <div class="dim-header"><span class="dim-name">${meta.name}</span><span class="dim-level ${lvl}">${lvl === 'H' ? '深海' : lvl === 'M' ? '中流' : '浅滩'}</span></div>
+        <div class="dim-bar-bg"><div class="dim-bar-fill ${lvl}" style="width:${pct}%"></div></div>
+        <div class="dim-explain">${explain}</div>
+      </div>`;
+    });
+  });
+  $('dimPanel').innerHTML = html;
+}
+
+function renderTraining(type) {
+  let html = '<h3>🏅 游泳建议</h3><ul>';
+  if (type.training) {
+    type.training.forEach(t => { html += `<li>${t}</li>`; });
+  }
+  // Universal advice
+  html += '<li style="color:var(--accent2);"><strong>不管什么人格：</strong>下水前热身、游完拉伸、多喝水。泳道礼仪第一条——别在泳道尽头站着聊天。</li>';
+  html += '</ul>';
+  $('trainingPanel').innerHTML = html;
+}
+
+function resetTest() {
+  state.answers = {};
+  state.shuffledQuestions = [];
+  state.currentIndex = 0;
+  state.result = null;
+  showScreen('intro');
+}
+</script>
+</body>
+</html>
